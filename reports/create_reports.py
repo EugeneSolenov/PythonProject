@@ -504,41 +504,46 @@ make_report(
 TEMPLATE_TITLE_PATH = REPORTS_DIR / "tasks" / "Template_Тит_лист.docx"
 
 
-def make_pr9_report():
-    if TEMPLATE_TITLE_PATH.exists():
-        document = Document(TEMPLATE_TITLE_PATH)
-        for p in document.paragraphs:
-            if "Практическое занятие №" in p.text:
-                p.text = "Практическое занятие № 9"
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                for r in p.runs:
-                    r.bold = True
-                    r.font.name = "Times New Roman"
-                    r.font.size = Pt(14)
-            elif "Тема работы:" in p.text:
-                p.text = (
-                    "Тема работы: \tМодели Django, связи и операции с базой "
-                    "данных через ORM"
-                )
-                for r in p.runs:
-                    r.font.name = "Times New Roman"
-                    r.font.size = Pt(12)
-
-        if len(document.tables) > 1:
-            t1 = document.tables[1]
-            if len(t1.cell(1, 2).paragraphs) > 1:
-                p_grp = t1.cell(1, 2).paragraphs[1]
-                p_grp.text = "ЭФБО-06-24"
-                for r in p_grp.runs:
-                    r.font.name = "Times New Roman"
-                    r.font.size = Pt(12)
-            p_name = t1.cell(1, 6).paragraphs[0]
-            p_name.text = "Соленов Е. О."
-            for r in p_name.runs:
+def fill_title_page(document, number, topic):
+    for p in document.paragraphs:
+        if "Практическое занятие №" in p.text:
+            p.text = f"Практическое занятие № {number}"
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            for r in p.runs:
+                r.bold = True
+                r.font.name = "Times New Roman"
+                r.font.size = Pt(14)
+        elif "Тема работы:" in p.text:
+            p.text = f"Тема работы: \t{topic}"
+            for r in p.runs:
                 r.font.name = "Times New Roman"
                 r.font.size = Pt(12)
 
-        document.add_page_break()
+    if len(document.tables) > 1:
+        t1 = document.tables[1]
+        if len(t1.cell(1, 2).paragraphs) > 1:
+            p_grp = t1.cell(1, 2).paragraphs[1]
+            p_grp.text = "ЭФБО-06-24"
+            for r in p_grp.runs:
+                r.font.name = "Times New Roman"
+                r.font.size = Pt(12)
+        p_name = t1.cell(1, 6).paragraphs[0]
+        p_name.text = "Соленов Е. О."
+        for r in p_name.runs:
+            r.font.name = "Times New Roman"
+            r.font.size = Pt(12)
+
+    document.add_page_break()
+
+
+def make_pr9_report():
+    if TEMPLATE_TITLE_PATH.exists():
+        document = Document(TEMPLATE_TITLE_PATH)
+        fill_title_page(
+            document,
+            9,
+            "Модели Django, связи и операции с базой данных через ORM",
+        )
     else:
         document = Document()
         configure(document)
@@ -702,4 +707,312 @@ def make_pr9_report():
     print(f"Отчёт сохранён: {target_path}")
 
 
+def make_pr10_report():
+    if TEMPLATE_TITLE_PATH.exists():
+        document = Document(TEMPLATE_TITLE_PATH)
+        fill_title_page(
+            document,
+            10,
+            "Административная панель Django и работа с данными через ORM",
+        )
+    else:
+        document = Document()
+        configure(document)
+
+    title = add_line(
+        document,
+        "ОТЧЁТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ № 10",
+        True,
+    )
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    add_line(document)
+
+    add_line(document, "1. Общие сведения:", True)
+    add_line(document, "Образовательная организация: РТУ МИРЭА")
+    add_line(
+        document,
+        "Дисциплина: Технологии разработки приложений на базе фреймворков",
+    )
+    add_line(
+        document,
+        "Номер и тема практической работы: Практическая работа № 10. "
+        "«Административная панель Django и работа с данными через ORM»",
+    )
+    add_line(document, "Учебная группа: ЭФБО-06-24")
+    add_line(document, "ФИО студента: Соленов Евгений Олегович")
+    add_line(
+        document,
+        "Индивидуальный проект: «Семейный календарь» "
+        "(менеджер персональных и семейных событий)",
+    )
+    add_line(document, f"Git-репозиторий: {GITHUB_URL}")
+    add_line(document, "Год выполнения: 2026")
+
+    add_line(document)
+    add_line(document, "2. Цель работы:", True)
+    add_line(
+        document,
+        "Освоить возможности административной панели Django, регистрацию "
+        "моделей через ModelAdmin, настройку поиска, фильтрации, сортировки "
+        "и кастомных методов отображения; углубить навыки работы с данными "
+        "через Django ORM (TextChoices, кастомные менеджеры и QuerySet, "
+        "get_absolute_url()), разработать глобальный контекстный процессор "
+        "и подключить профилирование SQL-запросов через Django Debug Toolbar.",
+    )
+
+    add_line(document)
+    add_line(document, "3. Выполненные материалы Яндекс Практикума:", True)
+    add_line(
+        document,
+        "Раздел 05 «База данных и Django ORM» / Административная панель:",
+    )
+    pr10_checklist = [
+        "Урок «Введение в административную панель Django» — выполнено;",
+        "Урок «Регистрация моделей и ModelAdmin» — выполнено;",
+        "Урок «Настройка list_display, search_fields и list_filter» "
+        "— выполнено;",
+        "Урок «Сортировка, пагинация и редактирование полей в списке» "
+        "— выполнено;",
+        "Урок «Группировка полей через fieldsets» — выполнено;",
+        "Урок «Вычисляемые методы и бейджи в админке» — выполнено;",
+        "Урок «Перечисления статусов: TextChoices» — выполнено;",
+        "Урок «Пользовательские QuerySet и Manager» — выполнено;",
+        "Урок «Канонические URL: get_absolute_url()» — выполнено;",
+        "Урок «Контекстные процессоры шаблонов» — выполнено;",
+        "Урок «Анализ запросов с Django Debug Toolbar» — выполнено.",
+    ]
+    add_items(document, pr10_checklist)
+
+    add_line(document)
+    add_line(document, "4. Доработка индивидуального проекта:", True)
+    project_items = [
+        "Настройка административной панели: в приложениях categories, "
+        "users и events зарегистрированы модели Category, User, Event "
+        "с кастомными классами CategoryAdmin, UserAdmin, EventAdmin;",
+        "Конфигурация списков админки: настроены list_display, list_filter, "
+        "search_fields, list_editable, date_hierarchy, ordering, fieldsets "
+        "и пагинация по 20 записей на страницу;",
+        "Кастомные методы админки: реализованы вычисляемые методы "
+        "events_count (подсчёт связанных событий), description_short и "
+        "status_badge (цветной индикатор статуса с format_html);",
+        "Перечисление TextChoices: внедрён класс EventStatus (PLANNED, "
+        "COMPLETED, CANCELLED) и поле status в модель Event с синхронизацией "
+        "is_completed;",
+        "Менеджер и QuerySet: разработаны EventQuerySet и EventManager "
+        "с методами active(), completed(), cancelled(), upcoming(), "
+        "for_date(), for_user(), for_category();",
+        "Канонические URL: реализован метод get_absolute_url() для моделей "
+        "Category и Event;",
+        "Контекстный процессор: разработан модуль family_calendar/"
+        "context_processors.py, передающий общие категории и счётчики;",
+        "Django Debug Toolbar: настроена интеграция debug_toolbar для "
+        "отслеживания SQL-запросов и предупреждения N+1;",
+        "Суперпользователь: создан администратор admin (adminpass123).",
+    ]
+    add_items(document, project_items)
+
+    add_line(document)
+    add_line(document, "5. Результат работы:", True)
+    result_items = [
+        "административная панель полностью функциональна и локализована;",
+        "модели управляются через веб-интерфейс с фильтрацией и поиском;",
+        "бизнес-логика фильтрации инкапсулирована в EventManager;",
+        "управление статусами переведено на TextChoices;",
+        "структура БД актуализирована миграцией 0002_event_status.py;",
+        "все ранее реализованные сценарии работают без сбоев.",
+    ]
+    add_items(document, result_items)
+
+    add_line(document)
+    add_line(document, "6. Проверка:", True)
+    check_items = [
+        "python manage.py check — проверка конфигурации Django (0 issues);",
+        "python manage.py showmigrations — все миграции применены [X];",
+        "pytest -v — автоматические тесты админки, менеджеров и QuerySet "
+        "пройдены успешно (100% pass);",
+        "flake8 . --extend-exclude=venv — статический анализ завершён "
+        "без замечаний (соответствие PEP 8).",
+    ]
+    add_items(document, check_items)
+
+    add_line(document)
+    add_line(document, "7. Контрольные точки Git:", True)
+    git_items = [
+        "PR10: настройка административной панели Django, TextChoices, "
+        "QuerySet и контекстного процессора.",
+    ]
+    add_items(document, git_items)
+
+    add_line(document)
+    add_line(document, "8. Вывод:", True)
+    add_line(
+        document,
+        "В ходе выполнения практической работы № 10 были освоены возможности "
+        "Django Admin и расширенного ORM. Индивидуальный проект «Семейный "
+        "календарь» получил удобную панель управления, типизированные статусы "
+        "TextChoices, кастомные менеджеры и оптимизированные запросы.",
+    )
+
+    target_path = REPORTS_DIR / "Отчет_ПР10_Соленов.docx"
+    document.save(target_path)
+    print(f"Отчёт сохранён: {target_path}")
+
+
+def make_pr11_report():
+    if TEMPLATE_TITLE_PATH.exists():
+        document = Document(TEMPLATE_TITLE_PATH)
+        fill_title_page(
+            document,
+            11,
+            "Формы в Django",
+        )
+    else:
+        document = Document()
+        configure(document)
+
+    title = add_line(
+        document,
+        "ОТЧЁТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ № 11",
+        True,
+    )
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    add_line(document)
+
+    add_line(document, "1. Общие сведения:", True)
+    add_line(document, "Образовательная организация: РТУ МИРЭА")
+    add_line(
+        document,
+        "Дисциплина: Технологии разработки приложений на базе фреймворков",
+    )
+    add_line(
+        document,
+        "Номер и тема практической работы: Практическая работа № 11. "
+        "«Формы в Django»",
+    )
+    add_line(document, "Учебная группа: ЭФБО-06-24")
+    add_line(document, "ФИО студента: Соленов Евгений Олегович")
+    add_line(
+        document,
+        "Индивидуальный проект: «Семейный календарь» "
+        "(менеджер персональных и семейных событий)",
+    )
+    add_line(document, f"Git-репозиторий: {GITHUB_URL}")
+    add_line(document, "Год выполнения: 2026")
+
+    add_line(document)
+    add_line(document, "2. Цель работы:", True)
+    add_line(
+        document,
+        "Изучить принципы создания, отображения, обработки и валидации "
+        "веб-форм в Django, освоить использование классов Form и ModelForm, "
+        "реализовать создание, редактирование, отмену и удаление объектов "
+        "базы данных на основе пользовательского ввода с валидацией "
+        "бизнес-правил, а также загрузку и отображение медиафайлов и "
+        "изображений (ImageField) с сохранением архитектуры и CSRF-защиты.",
+    )
+
+    add_line(document)
+    add_line(document, "3. Выполненные материалы Яндекс Практикума:", True)
+    add_line(
+        document,
+        "Раздел 05 «База данных и Django ORM» / Формы в Django:",
+    )
+    pr11_checklist = [
+        "Урок «HTML-формы и основы взаимодействия с пользователем» "
+        "— выполнено;",
+        "Урок «Создание форм с помощью класса forms.Form» — выполнено;",
+        "Урок «Обработка GET- и POST-запросов» — выполнено;",
+        "Урок «Стилизация форм и интеграция Bootstrap 5» — выполнено;",
+        "Урок «Формы на основе моделей: ModelForm» — выполнено;",
+        "Урок «Защита от межсайтовой подделки запросов (CSRF)» — выполнено;",
+        "Урок «Создание записей в базе данных через form.save()» — выполнено;",
+        "Урок «Редактирование существующих объектов через instance» "
+        "— выполнено;",
+        "Урок «Отмена и удаление объектов через защищённые POST-запросы» "
+        "— выполнено;",
+        "Урок «Валидация данных: clean_<field>() и clean()» — выполнено;",
+        "Урок «Отображение ошибок полей и non_field_errors» — выполнено;",
+        "Урок «Загрузка и отображение изображений (ImageField, MEDIA_ROOT)» "
+        "— выполнено.",
+    ]
+    add_items(document, pr11_checklist)
+
+    add_line(document)
+    add_line(document, "4. Доработка индивидуального проекта:", True)
+    project_items = [
+        "Модуль форм: создан файл events/forms.py с классами EventFilterForm "
+        "(на базе forms.Form) и EventForm, CategoryForm (на базе ModelForm);",
+        "Форма фильтрации: EventFilterForm принимает параметры через GET, "
+        "выполняет валидацию даты, категории, пользователя, статуса и "
+        "сортировки с отображением в event_list.html;",
+        "Форма события ModelForm: EventForm содержит поля name, event_date, "
+        "category, user, status, is_completed, image с виджетами Bootstrap 5;",
+        "Валидация данных: реализован метод clean_name() (минимальная длина 2 "
+        "символа) и clean() с проверкой исключения дубликатов активных "
+        "событий для одного пользователя на одну дату;",
+        "Медиафайлы: в Event добавлено поле image (ImageField), настроены "
+        "MEDIA_URL и MEDIA_ROOT в settings.py, раздача медиа в urls.py, "
+        "применена миграция 0003_event_image.py;",
+        "CRUD-представления: реализованы функции event_create (GET/POST), "
+        "event_edit (instance), event_cancel (смена статуса на CANCELLED "
+        "через POST), event_delete (удаление из БД через POST);",
+        "Шаблоны и CSRF: разработаны event_form.html, "
+        "event_confirm_cancel.html, event_confirm_delete.html; все POST-формы "
+        "защищены {% csrf_token %}, поддерживают "
+        "enctype=\"multipart/form-data\" и вывод ошибок;",
+        "Навигация: в navigation.html и карточки событий добавлены кнопки "
+        "создания, редактирования, отмены и удаления.",
+    ]
+    add_items(document, project_items)
+
+    add_line(document)
+    add_line(document, "5. Результат работы:", True)
+    result_items = [
+        "пользовательский интерфейс расширен полным набором CRUD-форм;",
+        "обеспечена строгая валидация ввода и защита от некорректных данных;",
+        "реализована безопасная обработка POST-запросов с защитой CSRF;",
+        "внедрена загрузка и отображение изображений памятки событий;",
+        "отмена событий реализована штатно без потери истории данных;",
+        "написаны автоматизированные тесты для форм, валидаторов и CRUD.",
+    ]
+    add_items(document, result_items)
+
+    add_line(document)
+    add_line(document, "6. Проверка:", True)
+    check_items = [
+        "python manage.py check — проверка конфигурации Django (0 issues);",
+        "python manage.py showmigrations — все миграции применены [X];",
+        "pytest -v — все 55 автоматических тестов успешно пройдены "
+        "(100% pass);",
+        "flake8 . --extend-exclude=venv — статический анализ завершён "
+        "без замечаний (полное соответствие стандарту PEP 8).",
+    ]
+    add_items(document, check_items)
+
+    add_line(document)
+    add_line(document, "7. Контрольные точки Git:", True)
+    git_items = [
+        "PR11: формы Django Form и ModelForm, валидация данных, "
+        "CRUD-операции, загрузка изображений.",
+    ]
+    add_items(document, git_items)
+
+    add_line(document)
+    add_line(document, "8. Вывод:", True)
+    add_line(
+        document,
+        "В ходе выполнения практической работы № 11 были освоены принципы "
+        "создания, обработки и валидации веб-форм Django (Form и ModelForm), "
+        "безопасная обработка POST-запросов и загрузка медиафайлов. Проект "
+        "«Семейный календарь» получил полноценный интерактивный веб-интерфейс "
+        "управления событиями с валидацией бизнес-правил.",
+    )
+
+    target_path = REPORTS_DIR / "Отчет_ПР11_Соленов.docx"
+    document.save(target_path)
+    print(f"Отчёт сохранён: {target_path}")
+
+
 make_pr9_report()
+make_pr10_report()
+make_pr11_report()

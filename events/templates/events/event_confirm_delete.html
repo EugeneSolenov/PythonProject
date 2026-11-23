@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Удаление события — Семейный календарь{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-danger">
+            <div class="card-header bg-danger text-white py-3">
+                <h2 class="h5 mb-0">Подтверждение удаления события</h2>
+            </div>
+            <div class="card-body p-4 text-center">
+                <p class="lead">Вы уверены, что хотите полностью удалить событие?</p>
+                <h4 class="text-danger mb-3">{{ event.name }}</h4>
+                <p class="text-muted mb-4">
+                    Дата: <strong>{{ event.event_date }}</strong> |
+                    Категория: <strong>{{ event.category.name }}</strong> |
+                    Ответственный: <strong>{{ event.user.name }}</strong>
+                </p>
+                <div class="alert alert-warning small text-start">
+                    Внимание: эта операция безвозвратно удалит запись из базы данных.
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-3 mt-4">
+                        <a href="{% url 'events:detail' event.id %}" class="btn btn-outline-secondary">
+                            Отмена
+                        </a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            Удалить безвозвратно
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

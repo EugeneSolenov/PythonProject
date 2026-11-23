@@ -6,72 +6,37 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h2 mb-0">События семейного календаря</h1>
     <div>
+        <a href="{% url 'events:create' %}" class="btn btn-success btn-sm me-2">➕ Новое событие</a>
         <a href="{% url 'events:search' %}" class="btn btn-outline-primary btn-sm me-2">🔍 Поиск по дате</a>
         <a href="{% url 'events:statistics' %}" class="btn btn-outline-info btn-sm me-2">📊 Статистика</a>
-        <span class="badge bg-primary fs-6">Найдено событий: {{ total_count|default:events|length }}</span>
+        <span class="badge bg-primary fs-6">Найдено событий: {{ total_count }}</span>
     </div>
 </div>
 
-<p class="text-muted">Ниже представлены события членов семьи из базы данных через Django ORM с поддержкой фильтрации, сортировки и пагинации.</p>
+<p class="text-muted">Ниже представлены события членов семьи из базы данных через Django ORM с поддержкой фильтрации через Form, сортировки и пагинации.</p>
 
-<!-- Форма фильтрации и сортировки (ПР9) -->
+<!-- Форма фильтрации и сортировки (Django Form, ПР11) -->
 <div class="card p-3 shadow-sm mb-4 bg-light border">
     <form method="get" class="row g-3 align-items-end">
         <div class="col-md-2">
-            <label for="date" class="form-label small fw-bold">Дата события</label>
-            <input
-                type="date"
-                id="date"
-                name="date"
-                class="form-control form-control-sm"
-                value="{{ selected_date }}"
-            >
+            <label for="{{ filter_form.date.id_for_label }}" class="form-label small fw-bold">Дата события</label>
+            {{ filter_form.date }}
         </div>
         <div class="col-md-3">
-            <label for="category" class="form-label small fw-bold">Категория</label>
-            <select id="category" name="category" class="form-select form-select-sm">
-                <option value="">Все категории</option>
-                {% for cat in categories %}
-                    <option
-                        value="{{ cat.pk }}"
-                        {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}
-                    >
-                        {{ cat.icon }} {{ cat.name }}
-                    </option>
-                {% endfor %}
-            </select>
+            <label for="{{ filter_form.category.id_for_label }}" class="form-label small fw-bold">Категория</label>
+            {{ filter_form.category }}
         </div>
         <div class="col-md-2">
-            <label for="user" class="form-label small fw-bold">Член семьи</label>
-            <select id="user" name="user" class="form-select form-select-sm">
-                <option value="">Все члены семьи</option>
-                {% for u in users %}
-                    <option
-                        value="{{ u.pk }}"
-                        {% if selected_user == u.pk|stringformat:"s" %}selected{% endif %}
-                    >
-                        {{ u.name }}
-                    </option>
-                {% endfor %}
-            </select>
+            <label for="{{ filter_form.user.id_for_label }}" class="form-label small fw-bold">Член семьи</label>
+            {{ filter_form.user }}
         </div>
         <div class="col-md-2">
-            <label for="status" class="form-label small fw-bold">Статус</label>
-            <select id="status" name="status" class="form-select form-select-sm">
-                <option value="" {% if not selected_status %}selected{% endif %}>Все статусы</option>
-                <option value="active" {% if selected_status == "active" %}selected{% endif %}>Актуальные</option>
-                <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Выполненные</option>
-            </select>
+            <label for="{{ filter_form.status.id_for_label }}" class="form-label small fw-bold">Статус</label>
+            {{ filter_form.status }}
         </div>
         <div class="col-md-2">
-            <label for="sort" class="form-label small fw-bold">Сортировка</label>
-            <select id="sort" name="sort" class="form-select form-select-sm">
-                <option value="date" {% if sort == "date" %}selected{% endif %}>Сначала ближайшие</option>
-                <option value="-date" {% if sort == "-date" %}selected{% endif %}>Сначала поздние</option>
-                <option value="name" {% if sort == "name" %}selected{% endif %}>По названию (А-Я)</option>
-                <option value="category" {% if sort == "category" %}selected{% endif %}>По категории</option>
-                <option value="user" {% if sort == "user" %}selected{% endif %}>По члену семьи</option>
-            </select>
+            <label for="{{ filter_form.sort.id_for_label }}" class="form-label small fw-bold">Сортировка</label>
+            {{ filter_form.sort }}
         </div>
         <div class="col-md-1 d-flex gap-1">
             <button type="submit" class="btn btn-primary btn-sm w-100" title="Применить фильтры">

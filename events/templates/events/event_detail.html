@@ -17,8 +17,22 @@
                     {% if event.category_icon %}<span class="me-2">{{ event.category_icon }}</span>{% endif %}
                     {{ event.name|default:"Без названия" }}
                 </h2>
-                {% include "events/includes/event_status.html" %}
+                <div>
+                    {% if event.status == "CANCELLED" %}
+                        <span class="badge bg-danger fs-6">Отменено</span>
+                    {% elif event.is_completed %}
+                        <span class="badge bg-success fs-6">Выполнено</span>
+                    {% else %}
+                        <span class="badge bg-primary fs-6">Запланировано</span>
+                    {% endif %}
+                </div>
             </div>
+
+            {% if event.image %}
+                <div class="mb-3 text-center">
+                    <img src="{{ event.image.url }}" alt="{{ event.name }}" class="img-fluid rounded shadow-sm" style="max-height: 320px; object-fit: cover;">
+                </div>
+            {% endif %}
 
             <p class="card-text">
                 <strong>Идентификатор (ID):</strong> {{ event.id }}
@@ -50,18 +64,35 @@
                 {% endif %}
             </p>
             <p class="card-text">
-                <strong>Отметка о выполнении:</strong>
-                {% if event.is_completed %}
+                <strong>Статус выполнения:</strong>
+                {% if event.status == "CANCELLED" %}
+                    <span class="text-danger fw-bold">Событие отменено</span>
+                {% elif event.is_completed %}
                     <span class="text-success fw-bold">Да, выполнено</span>
                 {% else %}
-                    <span class="text-primary fw-bold">В процессе / запланировано</span>
+                    <span class="text-primary fw-bold">Актуально / запланировано</span>
                 {% endif %}
             </p>
 
             <hr>
-            <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">
-                ← к списку событий
-            </a>
+            <div class="d-flex justify-content-between align-items-center">
+                <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">
+                    ← к списку событий
+                </a>
+                <div class="btn-group">
+                    <a href="{% url 'events:edit' event.id %}" class="btn btn-outline-primary">
+                        ✏️ Редактировать
+                    </a>
+                    {% if event.status != "CANCELLED" %}
+                    <a href="{% url 'events:cancel' event.id %}" class="btn btn-outline-warning">
+                        🚫 Отменить
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'events:delete' event.id %}" class="btn btn-outline-danger">
+                        🗑️ Удалить
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 {% else %}

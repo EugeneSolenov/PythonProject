@@ -1,4 +1,5 @@
 from django.db import models
+from django.urls import reverse
 
 
 class Category(models.Model):
@@ -27,3 +28,7 @@ class Category(models.Model):
 
     def __str__(self):
         return f"{self.icon} {self.name}"
+
+    def get_absolute_url(self):
+        """Возвращает канонический URL детальной страницы категории."""
+        return reverse("categories:detail", kwargs={"category_id": self.pk})
