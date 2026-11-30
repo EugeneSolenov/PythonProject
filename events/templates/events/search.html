@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Поиск событий — Семейный календарь{% endblock %}
+{% block title %}{{ title|default:"Поиск событий — Семейный календарь" }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">

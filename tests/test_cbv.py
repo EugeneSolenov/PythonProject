@@ -117,3 +117,28 @@ class CBVAndMixinTests(TestCase):
         self.assertEqual(response.context["page_obj"].number, 2)
         self.assertEqual(len(response.context["events"]), 2)
         self.assertContains(response, f"category={self.category.id}")
+
+    def test_statistics_displays_category_and_user_names(self):
+        """Проверка отображения имён категорий и пользователей в статистике."""
+        response = self.client.get(reverse("events:statistics"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Спорт и здоровье")
+        self.assertContains(response, "Иван Соленов")
+        self.assertContains(response, "ivan.cbv@example.com")
+
+    def test_flash_messages_rendered_in_base_template(self):
+        """Проверка отображения сообщений django.contrib.messages."""
+        url = reverse("events:create")
+        response = self.client.post(
+            url,
+            {
+                "name": "Событие с уведомлением",
+                "event_date": str(date.today() + timedelta(days=10)),
+                "category": self.category.id,
+                "user": self.user.id,
+                "status": EventStatus.PLANNED,
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "успешно создано!")

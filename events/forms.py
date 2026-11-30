@@ -68,7 +68,6 @@ class EventForm(forms.ModelForm):
             "category",
             "user",
             "status",
-            "is_completed",
             "image",
         ]
         widgets = {
@@ -87,9 +86,6 @@ class EventForm(forms.ModelForm):
             "category": forms.Select(attrs={"class": "form-select"}),
             "user": forms.Select(attrs={"class": "form-select"}),
             "status": forms.Select(attrs={"class": "form-select"}),
-            "is_completed": forms.CheckboxInput(
-                attrs={"class": "form-check-input"}
-            ),
             "image": forms.FileInput(attrs={"class": "form-control"}),
         }
         labels = {
@@ -97,8 +93,7 @@ class EventForm(forms.ModelForm):
             "event_date": "Дата проведения",
             "category": "Категория",
             "user": "Ответственный",
-            "status": "Текущий статус",
-            "is_completed": "Отметка выполнения",
+            "status": "Статус события",
             "image": "Изображение / памятка",
         }
         help_texts = {

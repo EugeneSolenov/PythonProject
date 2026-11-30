@@ -71,7 +71,13 @@ class EventListView(DataMixin, ListView):
             if raw_user.isdigit():
                 events_qs = events_qs.filter(user_id=int(raw_user))
             raw_status = self.request.GET.get("status", "").strip()
-            if raw_status == "active":
+            if raw_status in (
+                EventStatus.PLANNED,
+                EventStatus.COMPLETED,
+                EventStatus.CANCELLED,
+            ):
+                events_qs = events_qs.filter(status=raw_status)
+            elif raw_status == "active":
                 events_qs = events_qs.active()
             elif raw_status == "completed":
                 events_qs = events_qs.completed()
@@ -108,8 +114,6 @@ class EventListView(DataMixin, ListView):
             selected_user=self.request.GET.get("user", ""),
             selected_status=self.request.GET.get("status", ""),
             sort=getattr(self, "_current_sort", "date_asc"),
-            categories=Category.objects.order_by("name"),
-            users=User.objects.order_by("name"),
             error=getattr(self, "_filter_error", None),
         )
 

@@ -1,4 +1,8 @@
-{% if event.is_completed %}
+{% if event.status == "CANCELLED" %}
+    <span class="badge bg-danger event-status event-status-cancelled">
+        Отменено
+    </span>
+{% elif event.is_completed %}
     <span class="badge bg-secondary event-status event-status-completed">
         Выполнено
     </span>

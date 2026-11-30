@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Статистика календаря — Семейный календарь{% endblock %}
+{% block title %}{{ title|default:"Статистика календаря — Семейный календарь" }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">
     <h1 class="h2 text-primary">Статистика семейного календаря</h1>
     <p class="text-muted">
-        Аналитические показатели базы данных SQLite, сформированные на основе SQL-агрегатов, объединений (JOIN) и группировок (GROUP BY, HAVING).
+        Аналитические показатели базы данных, сформированные средствами Django ORM (<code>aggregate</code> и <code>annotate</code>).
     </p>
 </div>
 
@@ -49,8 +49,10 @@
                         {% for cat in category_stats %}
                             <tr>
                                 <td>
-                                    <span class="me-2">{{ cat.category_icon }}</span>
-                                    {{ cat.category_name }}
+                                    <span class="me-2">{{ cat.icon }}</span>
+                                    <a href="{{ cat.get_absolute_url }}" class="text-decoration-none">
+                                        {{ cat.name }}
+                                    </a>
                                 </td>
                                 <td class="text-end">
                                     <span class="badge bg-primary rounded-pill">{{ cat.events_count }}</span>
@@ -84,8 +86,8 @@
                     <tbody>
                         {% for user in user_stats %}
                             <tr>
-                                <td class="fw-bold">{{ user.user_name }}</td>
-                                <td class="text-muted small">{{ user.user_email }}</td>
+                                <td class="fw-bold">{{ user.name }}</td>
+                                <td class="text-muted small">{{ user.email }}</td>
                                 <td class="text-end">
                                     <span class="badge bg-success rounded-pill">{{ user.events_count }}</span>
                                 </td>
@@ -111,7 +113,7 @@
             {% for item in popular_categories %}
                 <div class="col-md-4">
                     <div class="p-3 border rounded bg-light">
-                        <h5 class="mb-1 text-primary">{{ item.category_name }}</h5>
+                        <h5 class="mb-1 text-primary">{{ item.icon }} {{ item.name }}</h5>
                         <p class="mb-0 text-muted">Запланировано событий: <strong>{{ item.events_count }}</strong></p>
                     </div>
                 </div>

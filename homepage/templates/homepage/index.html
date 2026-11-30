@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Главная — Семейный календарь{% endblock %}
+{% block title %}{{ title|default:"Главная — Семейный календарь" }}{% endblock %}
 
 {% block content %}
 <div class="p-4 p-md-5 mb-4 rounded-3 bg-light border">
@@ -58,7 +58,9 @@
                         </a>
                         <small class="text-muted d-block">{{ event.event_date }} — {{ event.category }}</small>
                     </div>
-                    {% if event.is_completed %}
+                    {% if event.status == "CANCELLED" %}
+                        <span class="badge bg-danger">Отменено</span>
+                    {% elif event.is_completed %}
                         <span class="badge bg-secondary">Выполнено</span>
                     {% else %}
                         <span class="badge bg-success">Актуально</span>

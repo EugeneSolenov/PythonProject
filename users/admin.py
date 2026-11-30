@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.db.models import Count
+
 from .models import User
 
 
@@ -17,6 +19,15 @@ class UserAdmin(admin.ModelAdmin):
     ordering = ("name",)
     list_per_page = 20
 
-    @admin.display(description="Событий")
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(_events_count=Count("events"))
+        )
+
+    @admin.display(description="Событий", ordering="_events_count")
     def events_count(self, obj):
+        if hasattr(obj, "_events_count"):
+            return obj._events_count
         return obj.events.count()

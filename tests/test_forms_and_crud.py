@@ -1,8 +1,10 @@
 import os
+import shutil
+import tempfile
 from datetime import date, timedelta
 import django
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "family_calendar.settings")
@@ -13,8 +15,16 @@ from events.forms import EventFilterForm, EventForm        # noqa: E402
 from events.models import Event, EventStatus              # noqa: E402
 from users.models import User                              # noqa: E402
 
+TEMP_MEDIA_ROOT = tempfile.mkdtemp(prefix="test_media_")
 
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
 class FormsAndCRUDTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
+        super().tearDownClass()
+
     @classmethod
     def setUpTestData(cls):
         cls.category = Category.objects.create(
