@@ -1,217 +1,237 @@
 from datetime import date
 from django.contrib import messages
-from django.core.paginator import Paginator
 from django.db.models import Count, Max, Min, Q
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect
+from django.urls import reverse_lazy
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    TemplateView,
+    UpdateView,
+)
 
 from categories.models import Category
 from events.forms import EventFilterForm, EventForm
 from events.models import Event, EventStatus
+from family_calendar.utils import DataMixin
 from users.models import User
 
 
-def events(request):
-    """Список событий календаря с фильтрацией через форму и пагинацией."""
-    filter_form = EventFilterForm(request.GET or None)
-    events_qs = Event.objects.select_related("category", "user")
+class EventListView(DataMixin, ListView):
+    """Список событий с фильтрацией, сортировкой и пагинацией через CBV."""
 
-    selected_date = None
-    selected_category = None
-    selected_user = None
-    selected_status = None
-    sort = "date_asc"
-    error = None
+    model = Event
+    template_name = "events/event_list.html"
+    context_object_name = "events"
+    title_page = "События — Семейный календарь"
+    paginate_by = 5
+    allow_empty = True
 
-    if filter_form.is_bound and filter_form.is_valid():
-        cd = filter_form.cleaned_data
-        selected_date = cd.get("date")
-        selected_category = cd.get("category")
-        selected_user = cd.get("user")
-        selected_status = cd.get("status")
-        sort = cd.get("sort") or "date_asc"
+    def _get_filter_form(self):
+        if not hasattr(self, "_filter_form"):
+            self._filter_form = EventFilterForm(self.request.GET or None)
+        return self._filter_form
 
-        if selected_date:
-            events_qs = events_qs.filter(event_date=selected_date)
-        if selected_category:
-            events_qs = events_qs.filter(category=selected_category)
-        if selected_user:
-            events_qs = events_qs.filter(user=selected_user)
-        if selected_status:
-            events_qs = events_qs.filter(status=selected_status)
-    elif filter_form.is_bound and not filter_form.is_valid():
-        error = "Проверьте корректность введённых параметров фильтрации."
-        # Обработка строковых параметров для обратной совместимости
-        raw_date = request.GET.get("date", "").strip()
-        if raw_date:
-            try:
-                d = date.fromisoformat(raw_date)
-                events_qs = events_qs.filter(event_date=d)
-            except ValueError:
-                error = "Некорректный формат даты (ожидается ГГГГ-ММ-ДД)"
-        raw_cat = request.GET.get("category", "").strip()
-        if raw_cat.isdigit():
-            events_qs = events_qs.filter(category_id=int(raw_cat))
-        raw_user = request.GET.get("user", "").strip()
-        if raw_user.isdigit():
-            events_qs = events_qs.filter(user_id=int(raw_user))
-        raw_status = request.GET.get("status", "").strip()
-        if raw_status == "active":
-            events_qs = events_qs.active()
-        elif raw_status == "completed":
-            events_qs = events_qs.completed()
-        sort = request.GET.get("sort", "date_asc").strip()
-    else:
-        # Несвязанная форма: проверяем GET-параметр sort
-        sort = request.GET.get("sort", "date_asc").strip()
+    def get_queryset(self):
+        filter_form = self._get_filter_form()
+        events_qs = Event.objects.select_related("category", "user")
+        self._filter_error = None
+        sort = "date_asc"
 
-    # Сортировка
-    sort_fields = {
-        "date_asc": ["event_date", "pk"],
-        "date": ["event_date", "pk"],
-        "date_desc": ["-event_date", "-pk"],
-        "-date": ["-event_date", "-pk"],
-        "name_asc": ["name", "event_date"],
-        "name": ["name", "event_date"],
-        "category": ["category__name", "event_date"],
-        "user": ["user__name", "event_date"],
-    }
-    ordering = sort_fields.get(sort, ["event_date", "pk"])
-    events_qs = events_qs.order_by(*ordering)
-
-    # Пагинация
-    total_count = events_qs.count()
-    paginator = Paginator(events_qs, 5)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
-
-    context = {
-        "events": page_obj,
-        "page_obj": page_obj,
-        "filter_form": filter_form,
-        "total_count": total_count,
-        "selected_date": request.GET.get("date", ""),
-        "selected_category": request.GET.get("category", ""),
-        "selected_user": request.GET.get("user", ""),
-        "selected_status": request.GET.get("status", ""),
-        "sort": sort,
-        "categories": Category.objects.order_by("name"),
-        "users": User.objects.order_by("name"),
-        "error": error,
-    }
-    return render(request, "events/event_list.html", context)
-
-
-def event_detail(request, event_id):
-    """Детальная карточка события по идентификатору через Django ORM."""
-    event = (
-        Event.objects
-        .select_related("category", "user")
-        .filter(pk=event_id)
-        .first()
-    )
-
-    days_left = event.days_until() if event is not None else None
-
-    context = {
-        "event": event,
-        "days_left": days_left,
-    }
-    return render(
-        request,
-        "events/event_detail.html",
-        context,
-        status=404 if event is None else 200,
-    )
-
-
-def event_create(request):
-    """Создание нового события календаря через ModelForm."""
-    if request.method == "POST":
-        form = EventForm(request.POST, request.FILES)
-        if form.is_valid():
-            event = form.save()
-            messages.success(
-                request, f"Событие «{event.name}» успешно создано!"
+        if filter_form.is_bound and filter_form.is_valid():
+            cd = filter_form.cleaned_data
+            if cd.get("date"):
+                events_qs = events_qs.filter(event_date=cd["date"])
+            if cd.get("category"):
+                events_qs = events_qs.filter(category=cd["category"])
+            if cd.get("user"):
+                events_qs = events_qs.filter(user=cd["user"])
+            if cd.get("status"):
+                events_qs = events_qs.filter(status=cd["status"])
+            sort = cd.get("sort") or "date_asc"
+        elif filter_form.is_bound and not filter_form.is_valid():
+            self._filter_error = (
+                "Проверьте корректность введённых параметров фильтрации."
             )
-            return redirect("events:detail", event_id=event.id)
-    else:
-        form = EventForm()
+            raw_date = self.request.GET.get("date", "").strip()
+            if raw_date:
+                try:
+                    d = date.fromisoformat(raw_date)
+                    events_qs = events_qs.filter(event_date=d)
+                except ValueError:
+                    self._filter_error = (
+                        "Некорректный формат даты (ожидается ГГГГ-ММ-ДД)"
+                    )
+            raw_cat = self.request.GET.get("category", "").strip()
+            if raw_cat.isdigit():
+                events_qs = events_qs.filter(category_id=int(raw_cat))
+            raw_user = self.request.GET.get("user", "").strip()
+            if raw_user.isdigit():
+                events_qs = events_qs.filter(user_id=int(raw_user))
+            raw_status = self.request.GET.get("status", "").strip()
+            if raw_status == "active":
+                events_qs = events_qs.active()
+            elif raw_status == "completed":
+                events_qs = events_qs.completed()
+            sort = self.request.GET.get("sort", "date_asc").strip()
+        else:
+            sort = self.request.GET.get("sort", "date_asc").strip()
 
-    return render(
-        request,
-        "events/event_form.html",
-        {
-            "form": form,
-            "title": "Создание нового события",
-            "button_text": "Создать событие",
-        },
-    )
+        sort_fields = {
+            "date_asc": ["event_date", "pk"],
+            "date": ["event_date", "pk"],
+            "date_desc": ["-event_date", "-pk"],
+            "-date": ["-event_date", "-pk"],
+            "name_asc": ["name", "event_date"],
+            "name": ["name", "event_date"],
+            "category": ["category__name", "event_date"],
+            "user": ["user__name", "event_date"],
+        }
+        self._current_sort = sort
+        ordering = sort_fields.get(sort, ["event_date", "pk"])
+        return events_qs.order_by(*ordering)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        paginator = context.get("paginator")
+        total_count = (
+            paginator.count if paginator is not None else len(self.object_list)
+        )
+        return self.get_mixin_context(
+            context,
+            filter_form=self._get_filter_form(),
+            total_count=total_count,
+            selected_date=self.request.GET.get("date", ""),
+            selected_category=self.request.GET.get("category", ""),
+            selected_user=self.request.GET.get("user", ""),
+            selected_status=self.request.GET.get("status", ""),
+            sort=getattr(self, "_current_sort", "date_asc"),
+            categories=Category.objects.order_by("name"),
+            users=User.objects.order_by("name"),
+            error=getattr(self, "_filter_error", None),
+        )
 
 
-def event_edit(request, event_id):
-    """Редактирование существующего события через ModelForm."""
-    event = get_object_or_404(Event, id=event_id)
-    if request.method == "POST":
-        form = EventForm(request.POST, request.FILES, instance=event)
-        if form.is_valid():
-            event = form.save()
-            messages.success(
-                request, f"Событие «{event.name}» успешно обновлено!"
-            )
-            return redirect("events:detail", event_id=event.id)
-    else:
-        form = EventForm(instance=event)
+class EventDetailView(DataMixin, DetailView):
+    """Детальная карточка события по идентификатору через CBV DetailView."""
 
-    return render(
-        request,
-        "events/event_form.html",
-        {
-            "form": form,
-            "event": event,
-            "title": f"Редактирование события: {event.name}",
-            "button_text": "Сохранить изменения",
-        },
-    )
+    model = Event
+    template_name = "events/event_detail.html"
+    context_object_name = "event"
+    pk_url_kwarg = "event_id"
+
+    def get_queryset(self):
+        return Event.objects.select_related("category", "user")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            title=f"{self.object.name} — Семейный календарь",
+            days_left=self.object.days_until(),
+        )
 
 
-def event_cancel(request, event_id):
+class EventCreateView(DataMixin, CreateView):
+    """Создание нового события календаря через CBV CreateView."""
+
+    model = Event
+    form_class = EventForm
+    template_name = "events/event_form.html"
+    title_page = "Создание нового события"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(
+            self.request,
+            f"Событие «{self.object.name}» успешно создано!",
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            button_text="Создать событие",
+        )
+
+
+class EventUpdateView(DataMixin, UpdateView):
+    """Редактирование существующего события через CBV UpdateView."""
+
+    model = Event
+    form_class = EventForm
+    template_name = "events/event_form.html"
+    pk_url_kwarg = "event_id"
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(
+            self.request,
+            f"Событие «{self.object.name}» успешно обновлено!",
+        )
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            title=f"Редактирование события: {self.object.name}",
+            button_text="Сохранить изменения",
+        )
+
+
+class EventCancelView(DataMixin, DetailView):
     """Отмена события (изменение статуса на CANCELLED). Только POST."""
-    event = get_object_or_404(Event, id=event_id)
-    if request.method == "POST":
-        event.cancel()
-        messages.info(request, f"Событие «{event.name}» отменено.")
-        return redirect("events:detail", event_id=event.id)
 
-    return render(
-        request,
-        "events/event_confirm_cancel.html",
-        {"event": event},
-    )
+    model = Event
+    template_name = "events/event_confirm_cancel.html"
+    context_object_name = "event"
+    pk_url_kwarg = "event_id"
+    title_page = "Отмена события"
 
-
-def event_delete(request, event_id):
-    """Удаление события из базы данных. Только POST."""
-    event = get_object_or_404(Event, id=event_id)
-    if request.method == "POST":
-        event_name = event.name
-        event.delete()
-        messages.warning(request, f"Событие «{event_name}» удалено.")
-        return redirect("events:list")
-
-    return render(
-        request,
-        "events/event_confirm_delete.html",
-        {"event": event},
-    )
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        self.object.cancel()
+        messages.info(request, f"Событие «{self.object.name}» отменено.")
+        return redirect("events:detail", event_id=self.object.id)
 
 
-def search_events(request):
-    """Поиск событий по дате и/или строковому запросу через Django ORM."""
-    search_date = request.GET.get("date", "").strip()
-    query = request.GET.get("q", "").strip()
-    events_found = []
+class EventDeleteView(DataMixin, DeleteView):
+    """Удаление события из базы данных через CBV DeleteView."""
 
-    if search_date or query:
+    model = Event
+    template_name = "events/event_confirm_delete.html"
+    context_object_name = "event"
+    pk_url_kwarg = "event_id"
+    title_page = "Удаление события"
+    success_url = reverse_lazy("events:list")
+
+    def form_valid(self, form):
+        event_name = self.object.name
+        response = super().form_valid(form)
+        messages.warning(self.request, f"Событие «{event_name}» удалено.")
+        return response
+
+
+class EventSearchView(DataMixin, ListView):
+    """Поиск событий по дате и/или строковому запросу через CBV ListView."""
+
+    model = Event
+    template_name = "events/search.html"
+    context_object_name = "events"
+    title_page = "Поиск событий — Семейный календарь"
+    paginate_by = None
+
+    def get_queryset(self):
+        search_date = self.request.GET.get("date", "").strip()
+        query = self.request.GET.get("q", "").strip()
+
+        if not (search_date or query):
+            return Event.objects.none()
+
         events_qs = Event.objects.select_related("category", "user")
 
         if search_date:
@@ -228,52 +248,58 @@ def search_events(request):
                 | Q(user__name__icontains=query)
             )
 
-        events_found = events_qs.order_by("event_date", "name")
+        return events_qs.order_by("event_date", "name")
 
-    return render(
-        request,
-        "events/search.html",
-        {
-            "search_date": search_date,
-            "query": query,
-            "events": events_found,
-        },
-    )
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            search_date=self.request.GET.get("date", "").strip(),
+            query=self.request.GET.get("q", "").strip(),
+        )
 
 
-def statistics(request):
-    """Статистика календаря на основе Django ORM (aggregate, annotate)."""
-    summary = Event.objects.aggregate(
-        total_events=Count("id"),
-        active_events=Count(
-            "id",
-            filter=Q(is_completed=False) & ~Q(status=EventStatus.CANCELLED),
-        ),
-        completed_events=Count("id", filter=Q(is_completed=True)),
-        earliest_date=Min("event_date"),
-        latest_date=Max("event_date"),
-    )
+class StatisticsView(DataMixin, TemplateView):
+    """Статистика календаря на основе Django ORM через CBV TemplateView."""
 
-    category_stats = (
-        Category.objects
-        .annotate(events_count=Count("events"))
-        .order_by("-events_count", "name")
-    )
+    template_name = "events/statistics.html"
+    title_page = "Статистика — Семейный календарь"
 
-    user_stats = (
-        User.objects
-        .annotate(events_count=Count("events"))
-        .order_by("-events_count", "name")
-    )
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        summary = Event.objects.aggregate(
+            total_events=Count("id"),
+            active_events=Count(
+                "id",
+                filter=(
+                    Q(is_completed=False) & ~Q(status=EventStatus.CANCELLED)
+                ),
+            ),
+            completed_events=Count("id", filter=Q(is_completed=True)),
+            earliest_date=Min("event_date"),
+            latest_date=Max("event_date"),
+        )
 
-    popular_categories = [
-        cat for cat in category_stats if cat.events_count > 1
-    ]
+        category_stats = (
+            Category.objects
+            .annotate(events_count=Count("events"))
+            .order_by("-events_count", "name")
+        )
 
-    context = {
-        "summary": summary,
-        "category_stats": category_stats,
-        "user_stats": user_stats,
-        "popular_categories": popular_categories,
-    }
-    return render(request, "events/statistics.html", context)
+        user_stats = (
+            User.objects
+            .annotate(events_count=Count("events"))
+            .order_by("-events_count", "name")
+        )
+
+        popular_categories = [
+            cat for cat in category_stats if cat.events_count > 1
+        ]
+
+        return self.get_mixin_context(
+            context,
+            summary=summary,
+            category_stats=category_stats,
+            user_stats=user_stats,
+            popular_categories=popular_categories,
+        )

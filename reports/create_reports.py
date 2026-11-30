@@ -1013,6 +1013,154 @@ def make_pr11_report():
     print(f"Отчёт сохранён: {target_path}")
 
 
+def make_pr13_report():
+    if TEMPLATE_TITLE_PATH.exists():
+        document = Document(TEMPLATE_TITLE_PATH)
+        fill_title_page(
+            document,
+            13,
+            "Работа с классами представлений CBV",
+        )
+    else:
+        document = Document()
+        configure(document)
+
+    title = add_line(
+        document,
+        "ОТЧЁТ ПО ПРАКТИЧЕСКОЙ РАБОТЕ № 13",
+        True,
+    )
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    add_line(document)
+
+    add_line(document, "1. Общие сведения:", True)
+    add_line(document, "Образовательная организация: РТУ МИРЭА")
+    add_line(
+        document,
+        "Дисциплина: Технологии разработки приложений на базе фреймворков",
+    )
+    add_line(
+        document,
+        "Номер и тема практической работы: Практическая работа № 13. "
+        "«Работа с классами представлений CBV»",
+    )
+    add_line(document, "Учебная группа: ЭФБО-06-24")
+    add_line(document, "ФИО студента: Соленов Евгений Олегович")
+    add_line(
+        document,
+        "Индивидуальный проект: «Семейный календарь» "
+        "(менеджер персональных и семейных событий)",
+    )
+    add_line(document, f"Git-репозиторий: {GITHUB_URL}")
+    add_line(document, "Год выполнения: 2026")
+
+    add_line(document)
+    add_line(document, "2. Цель работы:", True)
+    add_line(
+        document,
+        "Изучить представления Django на основе классов (Class-Based Views, "
+        "CBV), освоить использование встроенных классов TemplateView, "
+        "ListView, DetailView, CreateView, UpdateView и DeleteView, "
+        "настройку постраничного вывода информации, формирование "
+        "дополнительного контекста и применение классов-примесей (mixins) "
+        "для унификации рутинных операций при сохранении всей ранее "
+        "реализованной функциональности проекта.",
+    )
+
+    add_line(document)
+    add_line(document, "3. Выполненные материалы Яндекс Практикума:", True)
+    add_line(
+        document,
+        "Раздел «Представления: расширенные возможности»:",
+    )
+    pr13_checklist = [
+        "Урок «Постраничный вывод информации» — выполнено;",
+        "Урок «CBV: view-классы вместо view-функций» — выполнено;",
+        "Урок «Представление отдельного объекта: класс DetailView» "
+        "— выполнено;",
+        "Урок «Статичные страницы и класс TemplateView» — выполнено.",
+    ]
+    add_items(document, pr13_checklist)
+
+    add_line(document)
+    add_line(
+        document,
+        "4. Доработка индивидуального проекта (CBV и DataMixin):",
+        True,
+    )
+    project_items = [
+        "Примесь DataMixin: в модуле family_calendar/utils.py создан класс "
+        "DataMixin с атрибутами title_page, paginate_by = 5, extra_context "
+        "и методом get_mixin_context() для унификации заголовков, пагинации "
+        "и контекста всех представлений;",
+        "TemplateView: главная страница переведена на HomePageView(DataMixin, "
+        "TemplateView), страница аналитики — на StatisticsView(DataMixin, "
+        "TemplateView);",
+        "ListView и пагинация: списки событий и категорий переведены на "
+        "EventListView(DataMixin, ListView), CategoryListView(DataMixin, "
+        "ListView) и EventSearchView(DataMixin, ListView) с сохранением "
+        "GET-фильтров и сортировки при переходе между страницами;",
+        "DetailView: карточки объектов переведены на EventDetailView "
+        "(pk_url_kwarg='event_id') и CategoryDetailView (pk_url_kwarg="
+        "'category_id') с загрузкой связанных моделей и возвратом 404;",
+        "CreateView, UpdateView и DeleteView: формы создания, редактирования, "
+        "отмены и удаления переведены на EventCreateView, EventUpdateView, "
+        "EventCancelView и EventDeleteView с сохранением валидации EventForm "
+        "и CSRF-защиты;",
+        "Маршрутизация: urls.py приложений homepage, events и categories "
+        "обновлены для вызова .as_view().",
+    ]
+    add_items(document, project_items)
+
+    add_line(document)
+    add_line(document, "5. Результат работы:", True)
+    result_items = [
+        "все ключевые представления проекта переведены на CBV;",
+        "рутинный код заголовков, пагинации и контекста вынесен в DataMixin;",
+        "постраничный вывод в ListView сохраняет параметры фильтрации;",
+        "сохранены существующие модели, формы, валидация и маршруты;",
+        "написаны автоматизированные тесты для CBV и DataMixin "
+        "(tests/test_cbv.py).",
+    ]
+    add_items(document, result_items)
+
+    add_line(document)
+    add_line(document, "6. Проверка:", True)
+    check_items = [
+        "python manage.py check — проверка конфигурации Django (0 issues);",
+        "python manage.py showmigrations — все миграции применены [X];",
+        "pytest -v — все 58 автоматических тестов пройдены успешно "
+        "(100% pass);",
+        "flake8 . --extend-exclude=venv — статический анализ завершён "
+        "без замечаний (соответствие PEP 8).",
+    ]
+    add_items(document, check_items)
+
+    add_line(document)
+    add_line(document, "7. Контрольные точки Git:", True)
+    git_items = [
+        "PR13: перевод представлений на CBV (TemplateView, ListView, "
+        "DetailView, CreateView, UpdateView, DeleteView) и примесь DataMixin.",
+    ]
+    add_items(document, git_items)
+
+    add_line(document)
+    add_line(document, "8. Вывод:", True)
+    add_line(
+        document,
+        "В ходе выполнения практической работы № 13 изучены и применены "
+        "представления Django на основе классов (CBV) и примеси (mixins). "
+        "Архитектура проекта «Семейный календарь» стала более модульной, "
+        "сократилось дублирование кода при полном сохранении всей "
+        "функциональности.",
+    )
+
+    target_path = REPORTS_DIR / "Отчет_ПР13_Соленов.docx"
+    document.save(target_path)
+    print(f"Отчёт сохранён: {target_path}")
+
+
 make_pr9_report()
 make_pr10_report()
 make_pr11_report()
+make_pr13_report()

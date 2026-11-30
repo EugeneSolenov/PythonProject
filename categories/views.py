@@ -1,46 +1,44 @@
 from django.db.models import Count
-from django.shortcuts import render
+from django.views.generic import DetailView, ListView
 
 from categories.models import Category
+from family_calendar.utils import DataMixin
 
 
-def categories(request):
-    """Список категорий событий с подсчётом числа событий через ORM."""
-    categories_list = (
-        Category.objects
-        .annotate(events_count=Count("events"))
-        .order_by("name")
-    )
-    context = {
-        "categories": categories_list,
-    }
-    return render(
-        request,
-        "categories/category_list.html",
-        context,
-    )
+class CategoryListView(DataMixin, ListView):
+    """Список категорий событий с подсчётом числа событий через CBV."""
+
+    model = Category
+    template_name = "categories/category_list.html"
+    context_object_name = "categories"
+    title_page = "Категории — Семейный календарь"
+    paginate_by = None
+
+    def get_queryset(self):
+        return (
+            Category.objects
+            .annotate(events_count=Count("events"))
+            .order_by("name")
+        )
 
 
-def category_detail(request, category_id):
-    """Детальная информация о категории и список её событий через ORM."""
-    category = Category.objects.filter(pk=category_id).first()
+class CategoryDetailView(DataMixin, DetailView):
+    """Детальная информация о категории и список её событий через CBV."""
 
-    category_events = []
-    if category is not None:
+    model = Category
+    template_name = "categories/category_detail.html"
+    context_object_name = "category"
+    pk_url_kwarg = "category_id"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
         category_events = (
-            category.events
+            self.object.events
             .select_related("user", "category")
             .order_by("event_date")
         )
-
-    context = {
-        "category": category,
-        "events": category_events,
-    }
-
-    return render(
-        request,
-        "categories/category_detail.html",
-        context,
-        status=404 if category is None else 200,
-    )
+        return self.get_mixin_context(
+            context,
+            title=f"{self.object.name} — Семейный календарь",
+            events=category_events,
+        )

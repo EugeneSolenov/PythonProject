@@ -96,10 +96,10 @@ class WebInterfaceTests(TestCase):
 
     def test_event_detail_not_found(self):
         url = reverse("events:detail", kwargs={"event_id": 9999})
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 404)
-        self.assertTemplateUsed(response, "events/event_detail.html")
-        self.assertContains(response, "Событие не найдено", status_code=404)
+        with self.settings(DEBUG=False):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
+            self.assertTemplateUsed(response, "404.html")
 
     def test_categories_list_view(self):
         response = self.client.get(reverse("categories:list"))
@@ -120,10 +120,10 @@ class WebInterfaceTests(TestCase):
 
     def test_category_detail_not_found(self):
         url = reverse("categories:detail", kwargs={"category_id": 9999})
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 404)
-        self.assertTemplateUsed(response, "categories/category_detail.html")
-        self.assertContains(response, "Категория не найдена", status_code=404)
+        with self.settings(DEBUG=False):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 404)
+            self.assertTemplateUsed(response, "404.html")
 
     def test_events_search_view(self):
         # GET запрос без параметров даты

@@ -4,12 +4,28 @@ from . import views
 app_name = "events"
 
 urlpatterns = [
-    path("", views.events, name="list"),
-    path("create/", views.event_create, name="create"),
-    path("search/", views.search_events, name="search"),
-    path("statistics/", views.statistics, name="statistics"),
-    path("<int:event_id>/", views.event_detail, name="detail"),
-    path("<int:event_id>/edit/", views.event_edit, name="edit"),
-    path("<int:event_id>/cancel/", views.event_cancel, name="cancel"),
-    path("<int:event_id>/delete/", views.event_delete, name="delete"),
+    path("", views.EventListView.as_view(), name="list"),
+    path("create/", views.EventCreateView.as_view(), name="create"),
+    path("search/", views.EventSearchView.as_view(), name="search"),
+    path("statistics/", views.StatisticsView.as_view(), name="statistics"),
+    path(
+        "<int:event_id>/",
+        views.EventDetailView.as_view(),
+        name="detail",
+    ),
+    path(
+        "<int:event_id>/edit/",
+        views.EventUpdateView.as_view(),
+        name="edit",
+    ),
+    path(
+        "<int:event_id>/cancel/",
+        views.EventCancelView.as_view(),
+        name="cancel",
+    ),
+    path(
+        "<int:event_id>/delete/",
+        views.EventDeleteView.as_view(),
+        name="delete",
+    ),
 ]
